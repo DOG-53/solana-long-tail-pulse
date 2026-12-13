@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Solana Long-Tail Pulse — Narrative Rotation &amp; Breadth Dashboard</title>
+<meta name="description" content="Which Solana narratives are actually rotating? Breadth, concentration and momentum across the Solana long tail, powered by CoinGecko API data and live Solana RPC network state. Read-only, no wallet needed." />
+<link rel="stylesheet" href="styles.css" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='42' fill='%2314f195'/%3E%3C/svg%3E" />
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="dot" aria-hidden="true"></span>
+    <div>
+      <h1>Solana Long-Tail Pulse</h1>
+      <p class="tagline">Narrative rotation, breadth &amp; concentration — what the numbers mean, not just the numbers.</p>
+    </div>
+  </div>
+  <div class="actions">
+    <span id="sourceBadge" class="badge badge-loading">Loading…</span>
+    <button id="refreshBtn" type="button">Refresh</button>
+    <button id="copyBtn" type="button">Copy daily recap</button>
+  </div>
+</header>
+
+<div id="fallbackBanner" class="banner" hidden></div>
+
+<main>
+  <section class="card insight-card" aria-labelledby="insightTitle">
+    <h2 id="insightTitle">Today’s read</h2>
+    <p id="headline" class="headline">Fetching CoinGecko market data…</p>
+    <ul id="insightBullets" class="bullets"></ul>
+    <p class="risk"><strong>Watch:</strong> <span id="riskLine">—</span></p>
+    <p class="meta" id="updatedLine"></p>
+  </section>
+
+  <section class="grid stats" aria-label="Key metrics">
+    <div class="card stat"><span class="stat-label">Long-tail health</span><span class="stat-value" id="healthScore">—</span><span class="stat-sub" id="healthSub">composite, formula below</span></div>
+    <div class="card stat"><span class="stat-label">Breadth (24h)</span><span class="stat-value" id="breadth">—</span><span class="stat-sub" id="breadthSub">share of coins rising</span></div>
+    <div class="card stat"><span class="stat-label">Median coin (24h)</span><span class="stat-value" id="medianChange">—</span><span class="stat-sub">typical coin, not the giants</span></div>
+    <div class="card stat"><span class="stat-label">Tracked market cap</span><span class="stat-value" id="totalMcap">—</span><span class="stat-sub" id="coinCount">—</span></div>
+    <div class="card stat"><span class="stat-label">Top-10 concentration</span><span class="stat-value" id="top10">—</span><span class="stat-sub" id="longTailSub">long tail outside top 10</span></div>
+    <div class="card stat"><span class="stat-label">Volume intensity</span><span class="stat-value" id="volIntensity">—</span><span class="stat-sub">24h volume / market cap</span></div>
+  </section>
+
+  <section class="card" aria-labelledby="narrativeTitle">
+    <div class="card-head">
+      <h2 id="narrativeTitle">Narrative rotation</h2>
+      <p class="hint">Curated baskets over the live Solana-ecosystem universe from CoinGecko. Momentum = cap-weighted 24h move, discounted when only a few coins in the basket are rising. Click a basket to filter the table.</p>
+    </div>
+    <div id="narratives" class="narratives"></div>
+    <div id="categories" class="categories"></div>
+  </section>
+
+
+  <section class="card" aria-labelledby="poolTitle">
+    <div class="card-head">
+      <h2 id="poolTitle">Pool survival radar (Solana DEX pools)</h2>
+      <p class="hint">Trending Solana pools from CoinGecko's GeckoTerminal onchain data, scored 0–100 for survival: liquidity 30 + turnover 25 + age 20 + trader breadth 15 + buy/sell balance 10. Which new pools are still alive — and which are already ghosts?</p>
+    </div>
+    <p class="meta" id="poolSummary">Loading live pools…</p>
+    <div id="poolList" class="pools"></div>
+  </section>
+
+  <section class="grid two">
+    <div class="card" aria-labelledby="moversTitle">
+      <h2 id="moversTitle">Movers (market cap ≥ $1M)</h2>
+      <div class="movers">
+        <div><h3>Gainers 24h</h3><ol id="gainers" class="mover-list"></ol></div>
+        <div><h3>Losers 24h</h3><ol id="losers" class="mover-list"></ol></div>
+      </div>
+    </div>
+    <div class="card" aria-labelledby="solanaTitle">
+      <h2 id="solanaTitle">Solana network (live RPC, read-only)</h2>
+      <dl id="solanaStats" class="kv"></dl>
+      <p class="hint">Read directly from Solana mainnet JSON-RPC (<code>getEpochInfo</code>, <code>getRecentPerformanceSamples</code>). No wallet connection, no signing, no transactions — market moves are shown next to the chain state they happened on.</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="tableTitle">
+    <div class="card-head">
+      <h2 id="tableTitle">Solana ecosystem universe</h2>
+      <div class="table-tools">
+        <input id="search" type="search" placeholder="Search coin or symbol…" aria-label="Search coins" />
+        <select id="sortSel" aria-label="Sort coins">
+          <option value="mcap">Sort: market cap</option>
+          <option value="change24h">Sort: 24h change</option>
+          <option value="change7d">Sort: 7d change</option>
+          <option value="volume">Sort: volume</option>
+        </select>
+        <button id="clearFilter" type="button" hidden>Clear basket filter</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Coin</th><th>Price</th><th>24h</th><th>7d</th><th>Market cap</th><th>Volume 24h</th><th>7d trend</th></tr></thead>
+        <tbody id="coinRows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="methodTitle">
+    <h2 id="methodTitle">Method &amp; honesty notes</h2>
+    <ul class="bullets">
+      <li><strong>CoinGecko API is the core data source:</strong> <code>/coins/markets?category=solana-ecosystem</code> (price, market cap, volume, 24h/7d change, 7d sparkline) and <code>/coins/categories</code> for Solana category aggregates. Keyless public API, cached in your browser for 5 minutes to respect rate limits.</li>
+      <li><strong>Pool survival radar:</strong> GeckoTerminal <code>/networks/solana/trending_pools</code> (CoinGecko onchain data) feeds an explainable 0–100 survival score with risk flags (thin liquidity, volume ≫ liquidity, brand-new, sell pressure). Live-only: if the endpoint is rate-limited the section says so instead of showing invented pools.</li>
+      <li><strong>Solana integration:</strong> read-only mainnet RPC for epoch, slot, block height and TPS (total and non-vote). No wallet, no transactions.</li>
+      <li><strong>Health score</strong> = breadth (35) + median move (25) + volume intensity (20) + value outside the top 10 (20). Legs: <span id="healthLegs">—</span></li>
+      <li><strong>Fallback:</strong> if CoinGecko rate-limits or is unreachable, the page shows clearly-labelled sample data instead of pretending to be live. Add <code>?sample=1</code> to force sample mode for screenshots.</li>
+      <li>Insights are rule-based and traceable to the numbers on this page. They describe what moved; they do not invent causes. Not financial advice.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <p>Data by <a href="https://www.coingecko.com/en/api" rel="noopener">CoinGecko API</a> · Network state via Solana mainnet RPC · Built during the Superteam × CoinGecko Long Tail Hackathon (Analytics, Data &amp; Media track).</p>
+</footer>
+
+<script src="analytics.js"></script>
+<script src="sample-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
